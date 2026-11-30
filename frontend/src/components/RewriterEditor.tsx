@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useRef, useState } from 'react';
 import {
   BookmarkPlus,
   Check,
@@ -6,13 +6,14 @@ import {
   Copy,
   Download,
   FileText,
+  FileUp,
   Loader2,
   RefreshCw,
   Trash2,
   Wand2,
 } from 'lucide-react';
 import { api } from '../lib/api';
-import { downloadAsDocx, downloadAsTxt } from '../lib/exportDocx';
+import { downloadAsDocx, downloadAsPdf, downloadAsTxt } from '../lib/exportDocx';
 import { computeTextStats } from '../lib/textStats';
 import {
   MeaningPreservationReport,
@@ -71,11 +72,15 @@ export const RewriterEditor: React.FC<RewriterEditorProps> = ({
   onNavigate,
 }) => {
   const [loading, setLoading] = useState(false);
+  const [uploading, setUploading] = useState(false);
+  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
+  const [exportingPdf, setExportingPdf] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
   const [saved, setSaved] = useState(false);
   const [meaningReport, setMeaningReport] = useState<MeaningPreservationReport | null>(null);
   const [lastResult, setLastResult] = useState<RewriteResponse | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   const originalStats = computeTextStats(originalText);
   const revisedStats = computeTextStats(revisedText);
@@ -124,7 +129,48 @@ export const RewriterEditor: React.FC<RewriterEditorProps> = ({
     onRevisedTextChange('');
     setMeaningReport(null);
     setLastResult(null);
+    setUploadedFileName(null);
     setError(null);
+  };
+
+  const handleFileUpload = async (file: File) => {
+    setUploading(true);
+    setError(null);
+    setSaved(false);
+    setUploadedFileName(file.name);
+
+    try {
+      const result = await api.rewriteDocument({
+        file,
+        mode,
+        preserve_formatting: preserveFormatting,
+        run_verification: autoVerify,
+      });
+      onOriginalTextChange(result.original_text);
+      onRevisedTextChange(result.revised_text);
+      setMeaningReport(result.meaning_report ?? null);
+      setLastResult(result);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Failed to process uploaded document.');
+    } finally {
+      setUploading(false);
+    }
+  };
+
+  const handleDownloadPdf = async () => {
+    if (!revisedText) return;
+    setExportingPdf(true);
+    setError(null);
+    try {
+      const baseName = uploadedFileName
+        ? `${uploadedFileName.replace(/\.(pdf|docx|txt)$/i, '')}-revised`
+        : 'naturalwrite-revised';
+      await downloadAsPdf(revisedText, baseName, `${baseName}.pdf`);
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'PDF export failed.');
+    } finally {
+      setExportingPdf(false);
+    }
   };
 
   const handleCopy = async () => {
@@ -186,6 +232,54 @@ export const RewriterEditor: React.FC<RewriterEditorProps> = ({
               </button>
             );
           })}
+        </div>
+      </section>
+
+      {/* Upload PDF / Word Document Bar */}
+      <section className="rounded-2xl border border-dashed border-slate-300 bg-white p-4 shadow-xs dark:border-slate-700 dark:bg-slate-900">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-blue-50 text-blue-600 dark:bg-blue-950/60 dark:text-blue-400">
+              {uploading ? <Loader2 className="h-5 w-5 animate-spin" /> : <FileUp className="h-5 w-5" />}
+            </div>
+            <div>
+              <div className="text-sm font-semibold text-slate-900 dark:text-white">
+                Upload PDF or Word Document (.pdf, .docx, .txt)
+              </div>
+              <div className="text-xs text-slate-500 dark:text-slate-400">
+                {uploading
+                  ? `Extracting and revising ${uploadedFileName ?? 'document'}...`
+                  : uploadedFileName
+                    ? `Loaded: ${uploadedFileName} — revise or export back as DOCX or PDF below.`
+                    : 'Automatically extracts text, revises in chunks using your selected mode, and lets you download back as Word or PDF.'}
+              </div>
+            </div>
+          </div>
+
+          <div>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".pdf,.docx,.txt,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,text/plain"
+              className="hidden"
+              onChange={(e) => {
+                const selected = e.target.files?.[0];
+                if (selected) {
+                  handleFileUpload(selected);
+                  e.target.value = '';
+                }
+              }}
+            />
+            <button
+              type="button"
+              disabled={uploading || loading}
+              onClick={() => fileInputRef.current?.click()}
+              className="inline-flex items-center gap-2 rounded-xl border border-slate-200 bg-slate-50 px-4 py-2 text-xs font-semibold text-slate-800 transition hover:border-blue-400 hover:bg-blue-50 disabled:opacity-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-100 dark:hover:border-blue-600"
+            >
+              <FileUp className="h-4 w-4" />
+              {uploading ? 'Processing...' : 'Choose File'}
+            </button>
+          </div>
         </div>
       </section>
 
@@ -268,13 +362,32 @@ export const RewriterEditor: React.FC<RewriterEditorProps> = ({
               </button>
               <button
                 type="button"
-                onClick={() => downloadAsDocx(revisedText)}
+                onClick={() => {
+                  const baseName = uploadedFileName
+                    ? `${uploadedFileName.replace(/\.(pdf|docx|txt)$/i, '')}-revised`
+                    : 'naturalwrite-revised';
+                  downloadAsDocx(revisedText, baseName, `${baseName}.docx`);
+                }}
                 disabled={!revisedText}
                 className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 disabled:opacity-40 dark:text-slate-300 dark:hover:bg-slate-800"
                 title="Download as DOCX"
               >
                 <Download className="h-3.5 w-3.5" />
                 DOCX
+              </button>
+              <button
+                type="button"
+                onClick={handleDownloadPdf}
+                disabled={!revisedText || exportingPdf}
+                className="inline-flex items-center gap-1 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-600 transition hover:bg-slate-100 disabled:opacity-40 dark:text-slate-300 dark:hover:bg-slate-800"
+                title="Download as PDF"
+              >
+                {exportingPdf ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Download className="h-3.5 w-3.5" />
+                )}
+                PDF
               </button>
               <button
                 type="button"

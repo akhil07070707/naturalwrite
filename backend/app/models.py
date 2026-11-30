@@ -125,6 +125,19 @@ class ExportDocxRequest(BaseModel):
     title: str = Field(default="NaturalWrite Revised Document", max_length=200)
 
 
+class DocumentRewriteResponse(BaseModel):
+    filename: str
+    file_type: str
+    sections_or_pages: int
+    chunks_processed: int
+    original_text: str
+    revised_text: str
+    mode: RewritingMode
+    provider: str
+    model: str
+    meaning_report: Optional[MeaningPreservationReport] = None
+
+
 class HealthResponse(BaseModel):
     status: str
     version: str

@@ -61,6 +61,43 @@ async def test_export_docx_endpoint():
 
 
 @pytest.mark.asyncio
+async def test_export_pdf_endpoint():
+    async with AsyncClient(transport=ASGITransport(app=app), base_url="http://test") as client:
+        response = await client.post(
+            "/api/export-pdf",
+            json={"text": "First paragraph with *P. falciparum*.\n\nSecond paragraph.", "title": "Test PDF"},
+        )
+    assert response.status_code == 200
+    assert response.headers["content-type"] == "application/pdf"
+    assert response.content[:4] == b"%PDF"
+
+
+@pytest.mark.asyncio
+async def test_extract_docx_and_pdf_roundtrip():
+    from io import BytesIO
+    from docx import Document
+    from app.services.document_processor import extract_text_from_bytes, generate_pdf_bytes
+
+    # DOCX roundtrip
+    doc = Document()
+    doc.add_paragraph("Malaria incidence declined by 25% in 2023.")
+    doc.add_paragraph("Further studies are warranted.")
+    buf = BytesIO()
+    doc.save(buf)
+    extracted_docx, ftype, count = extract_text_from_bytes("sample.docx", buf.getvalue())
+    assert ftype == "docx"
+    assert count == 2
+    assert "25%" in extracted_docx
+
+    # PDF roundtrip
+    pdf_bytes = generate_pdf_bytes("Malaria incidence declined by 25% in 2023.", title="Roundtrip")
+    extracted_pdf, pdf_type, page_count = extract_text_from_bytes("sample.pdf", pdf_bytes)
+    assert pdf_type == "pdf"
+    assert page_count >= 1
+    assert "25%" in extracted_pdf
+
+
+@pytest.mark.asyncio
 async def test_rewrite_without_api_key_returns_503(monkeypatch):
     from app.config import get_settings
 

@@ -1,6 +1,6 @@
 import React from 'react';
 import { Download, FileDiff, FileText, Trash2 } from 'lucide-react';
-import { downloadAsDocx, downloadAsTxt } from '../lib/exportDocx';
+import { downloadAsDocx, downloadAsPdf, downloadAsTxt } from '../lib/exportDocx';
 import { WritingHistoryItem } from '../types';
 
 interface WritingHistoryProps {
@@ -93,6 +93,16 @@ export const WritingHistory: React.FC<WritingHistoryProps> = ({
                   >
                     <Download className="h-3.5 w-3.5" />
                     DOCX
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      downloadAsPdf(item.revised_text, item.title, `${item.title}.pdf`)
+                    }
+                    className="inline-flex items-center gap-1 rounded-lg border border-slate-200 px-2.5 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
+                  >
+                    <Download className="h-3.5 w-3.5" />
+                    PDF
                   </button>
                   <button
                     type="button"

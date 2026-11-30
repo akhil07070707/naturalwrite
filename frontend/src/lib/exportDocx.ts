@@ -1,8 +1,18 @@
 import { Document, Packer, Paragraph, TextRun, HeadingLevel } from 'docx';
 import { saveAs } from 'file-saver';
+import { api } from './api';
 
 export function downloadAsTxt(text: string, filename = 'naturalwrite-revised.txt'): void {
   const blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+  saveAs(blob, filename);
+}
+
+export async function downloadAsPdf(
+  text: string,
+  title = 'NaturalWrite Revised Document',
+  filename = 'naturalwrite-revised.pdf'
+): Promise<void> {
+  const blob = await api.exportPdf({ text, title });
   saveAs(blob, filename);
 }
 

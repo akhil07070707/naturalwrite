@@ -1,4 +1,5 @@
 import {
+  DocumentRewriteResponse,
   ExpressionReviewResponse,
   GrammarResponse,
   HealthResponse,
@@ -94,6 +95,60 @@ export const api = {
       method: 'POST',
       body: JSON.stringify(payload),
     }),
+
+  rewriteDocument: async (payload: {
+    file: File;
+    mode: RewritingMode;
+    preserve_formatting?: boolean;
+    run_verification?: boolean;
+  }): Promise<DocumentRewriteResponse> => {
+    const formData = new FormData();
+    formData.append('file', payload.file);
+    formData.append('mode', payload.mode);
+    formData.append('preserve_formatting', String(payload.preserve_formatting ?? true));
+    formData.append('run_verification', String(payload.run_verification ?? true));
+
+    let response: Response;
+    try {
+      response = await fetch(`${API_BASE}/api/document-rewrite`, {
+        method: 'POST',
+        body: formData,
+      });
+    } catch {
+      throw new ApiError(
+        'Unable to reach the NaturalWrite backend server. Please ensure the server is running.',
+        0
+      );
+    }
+
+    if (!response.ok) {
+      let detail = `Document upload failed with status ${response.status}`;
+      try {
+        const data = await response.json();
+        if (typeof data?.detail === 'string') detail = data.detail;
+      } catch {
+        // ignore
+      }
+      throw new ApiError(detail, response.status);
+    }
+
+    return response.json() as Promise<DocumentRewriteResponse>;
+  },
+
+  exportPdf: async (payload: { text: string; title?: string }): Promise<Blob> => {
+    const response = await fetch(`${API_BASE}/api/export-pdf`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text: payload.text,
+        title: payload.title || 'NaturalWrite Revised Document',
+      }),
+    });
+    if (!response.ok) {
+      throw new ApiError(`PDF export failed with status ${response.status}`, response.status);
+    }
+    return response.blob();
+  },
 };
 
 export { ApiError };

@@ -52,6 +52,13 @@ export interface RewriteResponse {
   meaning_report?: MeaningPreservationReport | null;
 }
 
+export interface DocumentRewriteResponse extends RewriteResponse {
+  filename: string;
+  file_type: string;
+  sections_or_pages: number;
+  chunks_processed: number;
+}
+
 export interface SentenceImproveResponse {
   original_sentence: string;
   improved_sentence: string;

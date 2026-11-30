@@ -5,7 +5,7 @@ from app.config import get_settings
 from app.models import HealthResponse
 from app.providers.factory import get_llm_provider
 from app.rate_limit import SlidingWindowRateLimiter
-from app.routers import analyze, rewrite
+from app.routers import analyze, documents, rewrite
 
 
 def create_app() -> FastAPI:
@@ -32,6 +32,7 @@ def create_app() -> FastAPI:
 
     app.include_router(rewrite.router)
     app.include_router(analyze.router)
+    app.include_router(documents.router)
 
     @app.get("/api/health", response_model=HealthResponse, tags=["system"])
     async def health() -> HealthResponse:
