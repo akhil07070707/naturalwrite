@@ -23,6 +23,9 @@ IMPORTANT RULES:
 15. Maintain the original paragraph's logical flow unless restructuring is needed.
 16. Retain italic formatting for scientific names such as P. falciparum and P. vivax.
 17. If a sentence is already clear and natural, do not rewrite it unnecessarily.
+18. Keep all numbers in digit form (for example, keep "16" as "16" rather than spelling it out as "Sixteen").
+19. Do not introduce new abbreviations (such as RDT or AMT) unless they already appear in the original text.
+20. Do not add markdown heading symbols (#, ##, ###) or bold markers (**) around headings unless they were in the original text.
 
 Avoid repetitive expressions such as:
 - The findings highlight the importance of

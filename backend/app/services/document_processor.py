@@ -16,7 +16,7 @@ from app.services.prompts import MODE_INSTRUCTIONS, SCIENTIFIC_EDITOR_SYSTEM_PRO
 
 MAX_FILE_BYTES = 10 * 1024 * 1024  # 10 MB
 MAX_CHUNK_CHARS = 3200
-MAX_DOC_CHARS = 35000
+MAX_DOC_CHARS = 50000
 
 
 def _clean_pdf_page_text(raw: str) -> str:

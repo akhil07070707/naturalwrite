@@ -31,7 +31,9 @@ DIRECTION_NEGATIVE = {"decrease", "decreased", "decreases", "lower", "reduced", 
 
 
 def _extract_numbers(text: str) -> Counter[str]:
-    return Counter(NUMBER_PATTERN.findall(text))
+    # Ignore trailing footnote digits attached directly to words (e.g., "guidelines7")
+    cleaned = re.sub(r"\b([A-Za-z]{2,})\d+\b", r"\1", text)
+    return Counter(NUMBER_PATTERN.findall(cleaned))
 
 
 def _extract_citations(text: str) -> Counter[str]:
@@ -44,8 +46,10 @@ def _extract_citations(text: str) -> Counter[str]:
 
 def _extract_scientific_terms(text: str) -> Counter[str]:
     items: List[str] = []
-    # Filter out very common non-technical acronyms like US, UK, USA if needed, keep scientific ones
-    items.extend(SCIENTIFIC_ABBREV_PATTERN.findall(text))
+    for abbr in SCIENTIFIC_ABBREV_PATTERN.findall(text):
+        # Normalize plural 's' on acronyms (e.g., ACTs -> ACT, RDTs -> RDT)
+        normalized = abbr[:-1] if len(abbr) >= 3 and abbr.endswith("s") else abbr
+        items.append(normalized)
     items.extend(SPECIES_PATTERN.findall(text))
     return Counter(items)
 
@@ -172,6 +176,8 @@ def verify_scientific_meaning(original: str, revised: str) -> MeaningPreservatio
 
     if not statuses:
         statuses = [MeaningCheckStatus.NO_OBVIOUS_CHANGES]
+    else:
+        statuses = list(dict.fromkeys(statuses))
 
     return MeaningPreservationReport(
         overall_status=statuses[0],

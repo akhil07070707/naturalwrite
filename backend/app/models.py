@@ -19,7 +19,7 @@ class SentenceAction(str, Enum):
 
 
 class RewriteRequest(BaseModel):
-    text: str = Field(..., min_length=1, max_length=25000, description="Academic text to revise")
+    text: str = Field(..., min_length=1, max_length=50000, description="Academic text to revise")
     mode: RewritingMode = Field(default=RewritingMode.NATURAL_ACADEMIC)
     preserve_formatting: bool = Field(default=True)
     run_verification: bool = Field(default=True)
@@ -75,7 +75,7 @@ class SentenceImproveResponse(BaseModel):
 
 
 class GrammarRequest(BaseModel):
-    text: str = Field(..., min_length=1, max_length=25000)
+    text: str = Field(..., min_length=1, max_length=50000)
 
 
 class GrammarIssue(BaseModel):
@@ -93,7 +93,7 @@ class GrammarResponse(BaseModel):
 
 
 class ExpressionReviewRequest(BaseModel):
-    text: str = Field(..., min_length=1, max_length=25000)
+    text: str = Field(..., min_length=1, max_length=50000)
 
 
 class ExpressionFinding(BaseModel):
@@ -116,8 +116,8 @@ class ExpressionReviewResponse(BaseModel):
 
 
 class VerifyRequest(BaseModel):
-    original_text: str = Field(..., min_length=1, max_length=25000)
-    revised_text: str = Field(..., min_length=1, max_length=25000)
+    original_text: str = Field(..., min_length=1, max_length=50000)
+    revised_text: str = Field(..., min_length=1, max_length=50000)
 
 
 class ExportDocxRequest(BaseModel):

@@ -23,7 +23,7 @@ class Settings(BaseSettings):
     rate_limit_window_seconds: int = 60
 
     # Input limits
-    max_input_chars: int = 25000
+    max_input_chars: int = 50000
 
     # Optional Supabase
     supabase_url: str = ""

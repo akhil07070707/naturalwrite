@@ -8,6 +8,7 @@ from app.models import (
     SentenceImproveResponse,
 )
 from app.providers.base import LLMProvider
+from app.services.document_processor import MAX_CHUNK_CHARS, rewrite_document_text
 from app.services.prompts import (
     GRAMMAR_SYSTEM_PROMPT,
     MODE_INSTRUCTIONS,
@@ -21,24 +22,32 @@ async def rewrite_academic_text(
     req: RewriteRequest,
     provider: LLMProvider,
 ) -> RewriteResponse:
-    mode_instruction = MODE_INSTRUCTIONS[req.mode]
-    formatting_note = (
-        "Preserve paragraph breaks and any markdown/italic formatting (e.g., *P. falciparum*)."
-        if req.preserve_formatting
-        else "Use clean paragraph breaks."
-    )
+    if len(req.text) > MAX_CHUNK_CHARS:
+        revised_text, _ = await rewrite_document_text(
+            req.text,
+            mode=req.mode,
+            preserve_formatting=req.preserve_formatting,
+            provider=provider,
+        )
+    else:
+        mode_instruction = MODE_INSTRUCTIONS[req.mode]
+        formatting_note = (
+            "Preserve paragraph breaks and any markdown/italic formatting (e.g., *P. falciparum*)."
+            if req.preserve_formatting
+            else "Use clean paragraph breaks."
+        )
 
-    user_prompt = (
-        f"{mode_instruction}\n"
-        f"{formatting_note}\n\n"
-        f"Text to revise:\n{req.text}"
-    )
+        user_prompt = (
+            f"{mode_instruction}\n"
+            f"{formatting_note}\n\n"
+            f"Text to revise:\n{req.text}"
+        )
 
-    revised_text = await provider.generate_text(
-        system_prompt=SCIENTIFIC_EDITOR_SYSTEM_PROMPT,
-        user_prompt=user_prompt,
-        temperature=0.25,
-    )
+        revised_text = await provider.generate_text(
+            system_prompt=SCIENTIFIC_EDITOR_SYSTEM_PROMPT,
+            user_prompt=user_prompt,
+            temperature=0.25,
+        )
 
     meaning_report = None
     if req.run_verification:
